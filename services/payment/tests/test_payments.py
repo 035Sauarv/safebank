@@ -1,7 +1,9 @@
+from app.auth_client import current_user
+from app.main import app
+
 def pay(client):
     body = {
         "payment_id": "pay_1",
-        "from_account_id": 1,
         "to_account_id": 2,
         "amount": 5000,
     }
@@ -35,3 +37,16 @@ def test_payment_continues_after_ledger_returns(client, ledger):
 
     ledger.down = False
     assert pay(client).json()["status"] == "COMPLETED"
+
+
+def test_payment_needs_login(client):
+    app.dependency_overrides.clear()
+
+    assert pay(client).status_code in (401, 403)
+
+
+def test_stranger_cannot_see_payment(client):
+    pay(client)
+    app.dependency_overrides[current_user] = lambda: {"account_id": 3}
+
+    assert client.get("/payments/pay_1").status_code == 404
