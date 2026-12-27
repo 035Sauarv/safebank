@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from app.auth_client import current_user
 
 os.environ["PAYMENT_DB"] = "payment_test"
 
@@ -51,4 +52,6 @@ def client(ledger):
         conn.execute("CREATE SCHEMA public")
         for file in sorted(MIGRATIONS.glob("*.sql")):
             conn.execute(file.read_text(encoding="utf-8"))
-    return TestClient(app)
+    app.dependency_overrides[current_user] = lambda: {"account_id": 1}
+    yield TestClient(app)
+    app.dependency_overrides.clear()
