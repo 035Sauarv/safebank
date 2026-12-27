@@ -1,0 +1,44 @@
+name: Payment tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  payment-test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: safebank
+          POSTGRES_PASSWORD: ci_only_password
+          POSTGRES_DB: payment_test
+        ports:
+          - "15432:5432"
+        options: >-
+          --health-cmd "pg_isready -U safebank"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      POSTGRES_USER: safebank
+      POSTGRES_PASSWORD: ci_only_password
+
+    defaults:
+      run:
+        working-directory: services/payment
+
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -v
