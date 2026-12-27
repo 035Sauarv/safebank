@@ -1,0 +1,79 @@
+.send-card {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 32px;
+    background: #fff;
+    border: 1px solid #d5dee1;
+    border-radius: 18px;
+}
+
+.send-card h1 {
+    margin: 0 0 8px;
+    font-size: 30px;
+    line-height: 1.2;
+    font-weight: 600;
+}
+
+.big-input {
+    height: 76px;
+    font-size: 36px;
+    font-weight: 600;
+}
+
+.send-card dl {
+    margin: 16px 0 0;
+}
+
+.send-card dl div {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid #e6ecee;
+}
+
+.send-card dt {
+    color: #52666d;
+}
+
+.send-card dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.send-back {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 8px;
+    border: 0;
+    background: none;
+    color: #0b3b45;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.send-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+
+.send-amount {
+    margin: 8px 0;
+    font-size: 48px;
+    line-height: 1.2;
+    font-weight: 600;
+}
+
+.result.completed {
+    background: #ddf1e8;
+}
+
+.result.held {
+    background: #ffe09a;
+}
+
+.result.blocked,
+.result.failed {
+    background: #fbe3e0;
+}

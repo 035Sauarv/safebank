@@ -10,6 +10,7 @@ export default function Header() {
                 </Link>
                 <nav className="nav" aria-label="Main">
                     <Link href="/home">Home</Link>
+                    <Link href="/send">Send money</Link>
                     <form action="/api/logout" method="post">
                         <button className="nav-button">Log out</button>
                     </form>
