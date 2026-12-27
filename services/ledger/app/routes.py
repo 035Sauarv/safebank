@@ -2,6 +2,8 @@ from fastapi import APIRouter, HTTPException
 
 from app.database import get_connection
 from app.queries import find_account
+from pydantic import BaseModel, Field
+from app.service import reserve_money
 
 router = APIRouter()
 
@@ -28,4 +30,16 @@ def get_account(account_id: int):
     if account is None:
         raise HTTPException(status_code=404, detail="Account not found")
 
+    account["available"] = account["balance"] - account["reserved"]
     return account
+
+
+class ReserveRequest(BaseModel):
+    payment_id: str = Field(min_length=1)
+    account_id: int
+    amount: int = Field(gt=0)
+
+
+@router.post("/reserve")
+def reserve(request: ReserveRequest):
+    return reserve_money(request.payment_id, request.account_id, request.amount)
