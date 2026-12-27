@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app.database import get_connection
+from app.history import find_entries
 from app.queries import find_account
 from app.security import require_service_key
 from app.service import commit_money, release_money, reserve_money
@@ -34,6 +35,12 @@ def get_account(account_id: int):
 
     account["available"] = account["balance"] - account["reserved"]
     return account
+
+
+@protected.get("/accounts/{account_id}/entries")
+def get_entries(account_id: int, limit: int = Query(default=20, ge=1, le=100)):
+    with get_connection() as conn:
+        return find_entries(conn, account_id, limit)
 
 
 class ReserveRequest(BaseModel):
