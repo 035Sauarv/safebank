@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 from app.auth_client import current_user
 from app.database import get_connection
 from app.queries import find_payment
-from app.service import create_payment
+from app.service import cancel_payment, create_payment
 
 router = APIRouter()
 
@@ -13,6 +13,20 @@ class PaymentRequest(BaseModel):
     payment_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
     to_account_id: int
     amount: int = Field(gt=0)
+
+
+def load_payment(payment_id, allowed_account_id, only_sender=False):
+    with get_connection() as conn:
+        payment = find_payment(conn, payment_id)
+    if payment is None:
+        raise HTTPException(status_code=404, detail="Payment not found")
+
+    allowed = [payment["from_account_id"]]
+    if not only_sender:
+        allowed.append(payment["to_account_id"])
+    if allowed_account_id not in allowed:
+        raise HTTPException(status_code=404, detail="Payment not found")
+    return payment
 
 
 @router.get("/health")
@@ -31,13 +45,10 @@ def create(request: PaymentRequest, user=Depends(current_user)):
 
 @router.get("/payments/{payment_id}")
 def get_payment(payment_id: str, user=Depends(current_user)):
-    with get_connection() as conn:
-        payment = find_payment(conn, payment_id)
+    return load_payment(payment_id, user["account_id"])
 
-    allowed = payment and user["account_id"] in (
-        payment["from_account_id"],
-        payment["to_account_id"],
-    )
-    if not allowed:
-        raise HTTPException(status_code=404, detail="Payment not found")
-    return payment
+
+@router.post("/payments/{payment_id}/cancel")
+def cancel(payment_id: str, user=Depends(current_user)):
+    payment = load_payment(payment_id, user["account_id"], only_sender=True)
+    return cancel_payment(payment)

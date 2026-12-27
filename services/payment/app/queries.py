@@ -22,6 +22,17 @@ def update_status(conn, payment_id, status):
     ).fetchone()
 
 
+def approve_held(conn, payment_id):
+    return conn.execute(
+        """
+        UPDATE payments SET status = 'APPROVED', updated_at = now()
+        WHERE id = %s AND status = 'HELD'
+        RETURNING *
+        """,
+        (payment_id,),
+    ).fetchone()
+
+
 def find_unfinished(conn):
     return conn.execute("""
         SELECT * FROM payments
@@ -30,3 +41,15 @@ def find_unfinished(conn):
         ORDER BY created_at
         LIMIT 100
         """).fetchall()
+
+
+def find_expired_holds(conn, minutes):
+    return conn.execute(
+        """
+        SELECT * FROM payments
+        WHERE status = 'HELD' AND updated_at < now() - make_interval(mins => %s)
+        ORDER BY created_at
+        LIMIT 100
+        """,
+        (minutes,),
+    ).fetchall()
