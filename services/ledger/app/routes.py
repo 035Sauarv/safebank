@@ -28,4 +28,5 @@ def get_account(account_id: int):
     if account is None:
         raise HTTPException(status_code=404, detail="Account not found")
 
+    account["available"] = account["balance"] - account["reserved"]
     return account
