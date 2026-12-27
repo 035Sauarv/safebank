@@ -1,0 +1,29 @@
+def reserve(client, payment_id="pay_1", amount=30000):
+    body = {
+        "payment_id": payment_id,
+        "account_id": 1,
+        "to_account_id": 2,
+        "amount": amount,
+    }
+    return client.post("/reserve", json=body)
+
+
+def test_commit_twice_moves_money_once(client):
+    reserve(client)
+    client.post("/reservations/pay_1/commit")
+    client.post("/reservations/pay_1/commit")
+
+    assert client.get("/accounts/1").json()["balance"] == 20000
+    assert client.get("/accounts/2").json()["balance"] == 30000
+
+
+def test_cannot_reserve_more_than_available(client):
+    response = reserve(client, amount=60000)
+
+    assert response.status_code == 409
+
+
+def test_negative_amount_is_refused(client):
+    response = reserve(client, amount=-500)
+
+    assert response.status_code == 422
