@@ -11,6 +11,15 @@ def health():
     return {"status": "ok"}
 
 
+@router.get("/about")
+def about():
+    return {
+        "service": "ledger",
+        "description": "Keeps track of balances and money movements",
+        "version": "0.1.0",
+    }
+
+
 @router.get("/accounts/{account_id}")
 def get_account(account_id: int):
     with get_connection() as conn:
