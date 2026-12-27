@@ -57,6 +57,8 @@ def commit_money(payment_id: str):
         reservation = lock_reservation(conn, payment_id)
         if reservation is None:
             raise HTTPException(status_code=404, detail="Reservation not found")
+        if reservation["status"] == "COMMITTED":
+            return reservation
         if reservation["status"] == "RELEASED":
             raise HTTPException(status_code=409, detail="Payment was cancelled")
 
