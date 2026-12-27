@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 os.environ["POSTGRES_DB"] = "safebank_test"
+os.environ["LEDGER_KEY"] = "test-key"
 
 import pytest
 from fastapi.testclient import TestClient
@@ -25,4 +26,4 @@ def client():
         conn.execute(
             "INSERT INTO accounts (owner_name, balance) VALUES ('Ravi', 50000), ('Aman', 0)"
         )
-    return TestClient(app)
+    return TestClient(app, headers={"X-Service-Key": "test-key"})

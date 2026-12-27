@@ -4,6 +4,7 @@ from app.auth_client import current_user
 
 os.environ["PAYMENT_DB"] = "payment_test"
 
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
