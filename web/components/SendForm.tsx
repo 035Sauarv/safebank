@@ -8,33 +8,49 @@ import { rupees } from "@/lib/format";
 const RESULTS: Record<string, { title: string; text: string }> = {
     COMPLETED: { title: "Money sent", text: "The payment is complete." },
     BLOCKED: { title: "Payment blocked", text: "It looked unusual, so we stopped it. Your money is safe." },
-    FAILED: { title: "Payment not sent", text: "You don't have enough money, or the account doesn't exist." },
+    FAILED: { title: "Payment not sent", text: "You don't have enough money for this payment." },
 };
+const TRY_AGAIN = "Something went wrong, try again";
 
 export default function SendForm() {
     const router = useRouter();
     const paymentId = useRef<string | null>(null);
     const [account, setAccount] = useState("");
+    const [name, setName] = useState("");
     const [amount, setAmount] = useState("");
     const [step, setStep] = useState<"form" | "review" | "result">("form");
     const [status, setStatus] = useState("");
     const [error, setError] = useState("");
-    const [sending, setSending] = useState(false);
+    const [loading, setLoading] = useState(false);
 
     const paise = Math.round(Number(amount) * 100);
 
-    function review(event: FormEvent) {
+    async function review(event: FormEvent) {
         event.preventDefault();
         if (!/^\d+$/.test(account)) return setError("Enter an account number");
         if (!/^\d+(\.\d{1,2})?$/.test(amount) || paise <= 0) return setError("Enter a valid amount");
         setError("");
-        paymentId.current = crypto.randomUUID();
-        setStep("review");
+        setLoading(true);
+        try {
+            const response = await fetch(`/api/name?account=${account}`);
+            const data = await response.json();
+            if (response.status === 401) return router.push("/");
+            if (!response.ok) {
+                return setError(typeof data.detail === "string" ? data.detail : TRY_AGAIN);
+            }
+            setName(data.name);
+            paymentId.current = crypto.randomUUID();
+            setStep("review");
+        } catch {
+            setError(TRY_AGAIN);
+        } finally {
+            setLoading(false);
+        }
     }
 
     async function approve() {
-        setSending(true);
         setError("");
+        setLoading(true);
         try {
             const response = await fetch("/api/payments", {
                 method: "POST",
@@ -47,17 +63,16 @@ export default function SendForm() {
             });
             const data = await response.json();
             if (response.status === 401) return router.push("/");
-            if (response.ok && data.status === "HELD") return router.push(`/payment?id=${data.id}`);
-            if (response.ok) {
-                setStatus(data.status);
-                setStep("result");
-            } else {
-                setError(typeof data.detail === "string" ? data.detail : "Check the details and try again");
+            if (!response.ok) {
+                return setError(typeof data.detail === "string" ? data.detail : TRY_AGAIN);
             }
+            if (data.status === "HELD") return router.push(`/payment?id=${data.id}`);
+            setStatus(data.status);
+            setStep("result");
         } catch {
             setError("Something went wrong. Try again, you won't be charged twice.");
         } finally {
-            setSending(false);
+            setLoading(false);
         }
     }
 
@@ -67,7 +82,7 @@ export default function SendForm() {
             <section className={`send-card result ${status.toLowerCase()}`} role="status">
                 <h1>{result.title}</h1>
                 <p className="send-amount">{rupees(paise)}</p>
-                <p>{result.text}</p>
+                <p>To {name}. {result.text}</p>
                 <Link href="/home" className="button send-link">Back to Home</Link>
             </section>
         );
@@ -78,13 +93,14 @@ export default function SendForm() {
             <section className="send-card">
                 <h1>Check before you approve</h1>
                 <dl>
-                    <div><dt>To account</dt><dd>{account}</dd></div>
+                    <div><dt>Name</dt><dd>{name}</dd></div>
+                    <div><dt>Account</dt><dd>{account}</dd></div>
                     <div><dt>Amount</dt><dd>{rupees(paise)}</dd></div>
                 </dl>
-                <button className="button" onClick={approve} disabled={sending}>
-                    {sending ? "Sending..." : `Approve ${rupees(paise)}`}
+                <button className="button" onClick={approve} disabled={loading}>
+                    {loading ? "Sending..." : `Pay ${name} ${rupees(paise)}`}
                 </button>
-                <button className="send-back" onClick={() => setStep("form")} disabled={sending}>
+                <button className="send-back" onClick={() => setStep("form")} disabled={loading}>
                     Go back
                 </button>
                 <p className="error" role="alert">{error}</p>
@@ -99,7 +115,7 @@ export default function SendForm() {
             <input id="account" inputMode="numeric" value={account} onChange={(e) => setAccount(e.target.value.trim())} />
             <label htmlFor="amount">Amount in rupees</label>
             <input id="amount" className="big-input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.trim())} />
-            <button className="button">Continue</button>
+            <button className="button" disabled={loading}>{loading ? "Checking..." : "Continue"}</button>
             <p className="error" role="alert">{error}</p>
         </form>
     );
