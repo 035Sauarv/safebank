@@ -40,3 +40,9 @@ def test_release_gives_money_back(client):
     assert response.status_code == 200, response.text
 
     assert client.get("/accounts/1").json()["available"] == 50000
+
+
+def test_wrong_key_is_refused(client):
+    response = client.get("/accounts/1", headers={"X-Service-Key": "wrong"})
+
+    assert response.status_code == 401
