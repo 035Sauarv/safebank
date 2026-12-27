@@ -1,10 +1,12 @@
+import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app import ledger_client
 from app.auth_client import current_user
 from app.database import get_connection
 from app.queries import find_payment
-from app.service import cancel_payment, create_payment
+from app.service import NOT_AVAILABLE, cancel_payment, create_payment
 
 router = APIRouter()
 
@@ -13,6 +15,15 @@ class PaymentRequest(BaseModel):
     payment_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
     to_account_id: int
     amount: int = Field(gt=0)
+
+
+def read_ledger(action, account_id):
+    try:
+        response = action(account_id)
+        response.raise_for_status()
+    except httpx.HTTPError:
+        raise HTTPException(status_code=503, detail=NOT_AVAILABLE)
+    return response.json()
 
 
 def load_payment(payment_id, allowed_account_id, only_sender=False):
@@ -32,6 +43,16 @@ def load_payment(payment_id, allowed_account_id, only_sender=False):
 @router.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@router.get("/me/balance")
+def my_balance(user=Depends(current_user)):
+    return read_ledger(ledger_client.get_account, user["account_id"])
+
+
+@router.get("/me/transactions")
+def my_transactions(user=Depends(current_user)):
+    return read_ledger(ledger_client.get_entries, user["account_id"])
 
 
 @router.post("/payments")
