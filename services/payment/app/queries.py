@@ -20,3 +20,13 @@ def update_status(conn, payment_id, status):
         "UPDATE payments SET status = %s, updated_at = now() WHERE id = %s RETURNING *",
         (status, payment_id),
     ).fetchone()
+
+
+def find_unfinished(conn):
+    return conn.execute("""
+        SELECT * FROM payments
+        WHERE status IN ('PENDING', 'APPROVED')
+          AND updated_at < now() - interval '30 seconds'
+        ORDER BY created_at
+        LIMIT 100
+        """).fetchall()
