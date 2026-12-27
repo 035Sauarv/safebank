@@ -9,10 +9,10 @@ load_dotenv()
 
 def get_connection():
     return psycopg.connect(
-        host="127.0.0.1",
+        host=os.getenv("DB_HOST", "127.0.0.1"),
+        port=int(os.getenv("DB_PORT", "15432")),
         user=os.environ["POSTGRES_USER"],
         password=os.environ["POSTGRES_PASSWORD"],
         dbname=os.environ["POSTGRES_DB"],
         row_factory=dict_row,
-        port=15432,
     )
