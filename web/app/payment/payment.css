@@ -1,0 +1,84 @@
+.payment {
+    max-width: 640px;
+    margin: 0 auto;
+}
+
+.payment-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 32px 36px;
+    border-radius: 18px;
+    background: #fbe3e0;
+}
+
+.payment-banner>div {
+    flex: 1 1 300px;
+}
+
+.payment-banner h1 {
+    margin: 0 0 8px;
+    font-size: 34px;
+    line-height: 1.2;
+    font-weight: 600;
+}
+
+.payment-banner p {
+    margin: 0;
+}
+
+.payment-banner.held {
+    background: #ffc53d;
+}
+
+.payment-banner.completed {
+    background: #ddf1e8;
+}
+
+.payment-banner.cancelled {
+    background: #e6ecee;
+}
+
+.payment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.payment-actions .button {
+    flex: 1 1 220px;
+    width: auto;
+}
+
+.danger {
+    background: #a3261d;
+}
+
+.danger:hover {
+    background: #7f1d16;
+}
+
+.countdown {
+    width: 132px;
+    height: 132px;
+    font-weight: 700;
+    text-anchor: middle;
+}
+
+.countdown circle {
+    fill: none;
+    stroke-width: 9;
+}
+
+.countdown-track {
+    stroke: #e0a61e;
+}
+
+.countdown-left {
+    stroke: #2e2200;
+    transform: rotate(-90deg);
+    transform-origin: center;
+    transition: stroke-dasharray 0.5s;
+}
