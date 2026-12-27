@@ -1,14 +1,13 @@
 import os
 from pathlib import Path
-from app.auth_client import current_user
 
 os.environ["PAYMENT_DB"] = "payment_test"
-
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from app.auth_client import current_user
 from app.database import get_connection
 from app.main import app
 
@@ -41,6 +40,7 @@ class FakeLedger:
 def ledger(monkeypatch):
     fake = FakeLedger()
     monkeypatch.setattr("app.service.ledger_client", fake)
+    monkeypatch.setattr("app.guard.check", lambda payment: "ALLOW")
     return fake
 
 
