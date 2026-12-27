@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 
 const PAYMENT_URL = process.env.PAYMENT_URL ?? 'http://127.0.0.1:8300'
 
@@ -12,6 +12,7 @@ export async function bankGet<T> (path: string): Promise<T> {
     cache: 'no-store'
   })
   if (response.status === 401) redirect('/')
+  if (response.status === 404) notFound()
   if (!response.ok) throw new Error('The bank is not available')
   return response.json()
 }

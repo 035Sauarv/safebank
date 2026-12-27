@@ -7,7 +7,6 @@ import { rupees } from "@/lib/format";
 
 const RESULTS: Record<string, { title: string; text: string }> = {
     COMPLETED: { title: "Money sent", text: "The payment is complete." },
-    HELD: { title: "Payment on hold", text: "This is a large payment to someone new, so it will be sent in 30 minutes." },
     BLOCKED: { title: "Payment blocked", text: "It looked unusual, so we stopped it. Your money is safe." },
     FAILED: { title: "Payment not sent", text: "You don't have enough money, or the account doesn't exist." },
 };
@@ -48,6 +47,7 @@ export default function SendForm() {
             });
             const data = await response.json();
             if (response.status === 401) return router.push("/");
+            if (response.ok && data.status === "HELD") return router.push(`/payment?id=${data.id}`);
             if (response.ok) {
                 setStatus(data.status);
                 setStep("result");
