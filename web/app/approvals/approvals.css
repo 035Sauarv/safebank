@@ -1,0 +1,8 @@
+.approvals { display: grid; gap: 16px; margin: 24px 0 0; padding: 0; list-style: none; }
+.approval { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; padding: 24px 28px; background: #fff; border: 1px solid #d5dee1; border-radius: 14px; }
+.approval-info { display: grid; gap: 2px; }
+.approval-amount { font-size: 32px; line-height: 1.2; }
+.approval-buttons { display: flex; gap: 12px; }
+.approval-buttons .button { width: auto; min-width: 130px; margin: 0; }
+.danger { background: #a3261d; }
+.danger:hover { background: #7f1d16; }

@@ -7,7 +7,7 @@ from argon2.exceptions import VerifyMismatchError
 from fastapi import HTTPException
 
 from app.database import get_connection, redis_client
-from app.queries import find_user
+from app.queries import find_companies, find_user
 
 MAX_ATTEMPTS = 5
 BLOCK_SECONDS = 15 * 60
@@ -53,10 +53,14 @@ def login(email, password):
 
 
 def get_session(token):
-    session = redis_client.get(session_key(token))
-    if session is None:
+    saved = redis_client.get(session_key(token))
+    if saved is None:
         raise HTTPException(status_code=401, detail="Please log in")
-    return json.loads(session)
+
+    session = json.loads(saved)
+    with get_connection() as conn:
+        session["companies"] = find_companies(conn, session["user_id"])
+    return session
 
 
 def logout(token):
