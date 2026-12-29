@@ -1,0 +1,6 @@
+.company + .company { margin-top: 20px; }
+.company-amount { min-width: 100px; text-align: right; }
+.status { padding: 4px 12px; border-radius: 8px; background: #e6ecee; font-size: 15px; font-weight: 600; }
+.status.completed { background: #ddf1e8; color: #07523a; }
+.status.waiting_approval, .status.held { background: #fff1cc; color: #4d3800; }
+.status.rejected, .status.blocked, .status.failed { background: #fbe3e0; color: #7f1d16; }
