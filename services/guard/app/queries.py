@@ -4,18 +4,27 @@ def find_decision(conn, payment_id):
     ).fetchone()
 
 
-def has_paid_before(conn, from_account_id, to_account_id):
-    return (
-        conn.execute(
-            """
+def is_trusted(conn, from_account_id, to_account_id):
+    return conn.execute(
+        """
         SELECT 1 FROM decisions
         WHERE from_account_id = %s AND to_account_id = %s AND decision = 'ALLOW'
+          AND created_at < now() - interval '24 hours'
         LIMIT 1
         """,
-            (from_account_id, to_account_id),
-        ).fetchone()
-        is not None
-    )
+        (from_account_id, to_account_id),
+    ).fetchone() is not None
+
+
+def sent_today(conn, from_account_id, to_account_id):
+    return conn.execute(
+        """
+        SELECT COALESCE(SUM(amount), 0) AS total FROM decisions
+        WHERE from_account_id = %s AND to_account_id = %s AND decision = 'ALLOW'
+          AND created_at >= now() - interval '24 hours'
+        """,
+        (from_account_id, to_account_id),
+    ).fetchone()["total"]
 
 
 def save_decision(conn, payment, decision, reason):

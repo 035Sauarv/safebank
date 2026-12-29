@@ -1,0 +1,48 @@
+name: Guard tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  guard-test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: safebank
+          POSTGRES_PASSWORD: ci_only_password
+          POSTGRES_DB: guard_test
+        ports:
+          - "15432:5432"
+        options: >-
+          --health-cmd "pg_isready -U safebank"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - "6379:6379"
+
+    env:
+      POSTGRES_USER: safebank
+      POSTGRES_PASSWORD: ci_only_password
+
+    defaults:
+      run:
+        working-directory: services/guard
+
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt "pytest<9"
+      - run: python -m pytest -v
