@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app.auth_client import current_user
+from app import auth_client
+from app.auth_client import current_user, user_token
 from app.database import get_connection
 from app.queries import find_payment, find_waiting
 from app.service import approve_payment, create_payment, reject_payment
@@ -14,6 +15,11 @@ class CompanyPayment(BaseModel):
     from_account_id: int
     to_account_id: int
     amount: int = Field(gt=0)
+
+
+class Approval(BaseModel):
+    sign_id: str = Field(max_length=64)
+    credential: dict
 
 
 def accounts_with_role(user, role):
@@ -31,6 +37,16 @@ def load_for_checker(payment_id, user):
     ):
         raise HTTPException(status_code=404, detail="Payment not found")
     return payment
+
+
+def approval_message(payment):
+    parts = (
+        payment["id"],
+        payment["from_account_id"],
+        payment["to_account_id"],
+        payment["amount"],
+    )
+    return "approve|" + "|".join(str(part) for part in parts)
 
 
 @router.post("/payments")
@@ -54,9 +70,26 @@ def approvals(user=Depends(current_user)):
         return find_waiting(conn, accounts_with_role(user, "checker"))
 
 
+@router.post("/payments/{payment_id}/approve/start")
+def approve_start(payment_id: str, user=Depends(current_user), token=Depends(user_token)):
+    payment = load_for_checker(payment_id, user)
+    if payment["status"] != "WAITING_APPROVAL":
+        raise HTTPException(status_code=409, detail="Payment is not waiting for approval")
+    return auth_client.start_signature(token, approval_message(payment))
+
+
 @router.post("/payments/{payment_id}/approve")
-def approve(payment_id: str, user=Depends(current_user)):
-    return approve_payment(load_for_checker(payment_id, user), user["user_id"])
+def approve(
+    payment_id: str,
+    request: Approval,
+    user=Depends(current_user),
+    token=Depends(user_token),
+):
+    payment = load_for_checker(payment_id, user)
+    auth_client.check_signature(
+        token, approval_message(payment), request.sign_id, request.credential
+    )
+    return approve_payment(payment, user["user_id"])
 
 
 @router.post("/payments/{payment_id}/reject")
