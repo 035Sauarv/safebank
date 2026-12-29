@@ -1,0 +1,5 @@
+.device-button { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 0; }
+.password-button { border: 1px solid #0b3b45; background: #fff; color: #0b3b45; }
+.password-button:hover { background: #e6ecee; }
+.or { display: flex; align-items: center; gap: 14px; margin: 24px 0 0; color: #52666d; font-size: 15px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: #d5dee1; }
