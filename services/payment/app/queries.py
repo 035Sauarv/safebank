@@ -1,11 +1,12 @@
-def insert_payment(conn, payment_id, from_account_id, to_account_id, amount):
+def insert_payment(conn, payment_id, from_account_id, to_account_id, amount, created_by=None):
     conn.execute(
         """
-        INSERT INTO payments (id, from_account_id, to_account_id, amount)
-        VALUES (%s, %s, %s, %s)
+        INSERT INTO payments
+            (id, from_account_id, to_account_id, amount, needs_approval, created_by)
+        VALUES (%s, %s, %s, %s, %s, %s)
         ON CONFLICT (id) DO NOTHING
         """,
-        (payment_id, from_account_id, to_account_id, amount),
+        (payment_id, from_account_id, to_account_id, amount, created_by is not None, created_by),
     )
 
 
@@ -22,6 +23,40 @@ def update_status(conn, payment_id, status):
     ).fetchone()
 
 
+def mark_waiting(conn, payment_id):
+    conn.execute(
+        """
+        UPDATE payments SET status = 'WAITING_APPROVAL', updated_at = now()
+        WHERE id = %s AND status = 'PENDING' AND approved_by IS NULL
+        """,
+        (payment_id,),
+    )
+    return find_payment(conn, payment_id)
+
+
+def save_approval(conn, payment_id, user_id):
+    return conn.execute(
+        """
+        UPDATE payments SET approved_by = %s, status = 'PENDING', updated_at = now()
+        WHERE id = %s AND status = 'WAITING_APPROVAL' AND created_by <> %s
+        RETURNING *
+        """,
+        (user_id, payment_id, user_id),
+    ).fetchone()
+
+
+def find_waiting(conn, account_ids):
+    return conn.execute(
+        """
+        SELECT * FROM payments
+        WHERE status = 'WAITING_APPROVAL' AND from_account_id = ANY(%s)
+        ORDER BY created_at
+        LIMIT 100
+        """,
+        (account_ids,),
+    ).fetchall()
+
+
 def approve_held(conn, payment_id):
     return conn.execute(
         """
@@ -34,13 +69,15 @@ def approve_held(conn, payment_id):
 
 
 def find_unfinished(conn):
-    return conn.execute("""
+    return conn.execute(
+        """
         SELECT * FROM payments
         WHERE status IN ('PENDING', 'APPROVED')
           AND updated_at < now() - interval '30 seconds'
         ORDER BY created_at
         LIMIT 100
-        """).fetchall()
+        """
+    ).fetchall()
 
 
 def find_expired_holds(conn, minutes):

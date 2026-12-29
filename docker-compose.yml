@@ -1,6 +1,7 @@
 services:
   postgres:
     image: postgres:17
+    restart: unless-stopped
     env_file: .env
     ports:
       - "127.0.0.1:15432:5432"
@@ -12,8 +13,18 @@ services:
       timeout: 5s
       retries: 10
 
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   ledger:
     build: ./services/ledger
+    restart: unless-stopped
     env_file: .env
     environment:
       DB_HOST: postgres
@@ -23,47 +34,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-  
-  payment:
-    build: ./services/payment
-    env_file: .env
-    environment:
-      DB_HOST: postgres
-      DB_PORT: "5432"
-      LEDGER_URL: http://ledger:8000
-      AUTH_URL: http://auth:8000
-    ports:
-      - "127.0.0.1:8300:8000"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      ledger:
-        condition: service_started
-  
-  payment-worker:
-    build: ./services/payment
-    command: ["python", "-m", "app.recovery"]
-    env_file: .env
-    environment:
-      DB_HOST: postgres
-      DB_PORT: "5432"
-      LEDGER_URL: http://ledger:8000
-    depends_on:
-      postgres:
-        condition: service_healthy
-      ledger:
-        condition: service_started
-
-  redis:
-    image: redis:7
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
 
   auth:
     build: ./services/auth
+    restart: unless-stopped
     env_file: .env
     environment:
       DB_HOST: postgres
@@ -79,6 +53,7 @@ services:
 
   guard:
     build: ./services/guard
+    restart: unless-stopped
     env_file: .env
     environment:
       DB_HOST: postgres
@@ -89,5 +64,46 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+
+  payment:
+    build: ./services/payment
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      LEDGER_URL: http://ledger:8000
+      AUTH_URL: http://auth:8000
+      GUARD_URL: http://guard:8000
+    ports:
+      - "127.0.0.1:8300:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ledger:
+        condition: service_started
+      auth:
+        condition: service_started
+      guard:
+        condition: service_started
+
+  payment-worker:
+    build: ./services/payment
+    restart: unless-stopped
+    command: ["python", "-m", "app.recovery"]
+    env_file: .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      LEDGER_URL: http://ledger:8000
+      GUARD_URL: http://guard:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ledger:
+        condition: service_started
+      guard:
+        condition: service_started
+
 volumes:
   pgdata:
