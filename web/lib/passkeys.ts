@@ -1,0 +1,33 @@
+import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
+
+async function send(body: object) {
+  const response = await fetch("/api/passkeys", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(typeof data.detail === "string" ? data.detail : "Something went wrong");
+  }
+  return data;
+}
+
+export async function addDevice() {
+  const options = await send({ action: "register-start" });
+  const credential = await startRegistration({ optionsJSON: options });
+  await send({ action: "register-finish", credential });
+}
+
+export async function loginWithDevice() {
+  const { login_id, options } = await send({ action: "login-start" });
+  const credential = await startAuthentication({ optionsJSON: options });
+  await send({ action: "login-finish", login_id, credential });
+}
+
+export function explain(error: unknown) {
+  if (!(error instanceof Error)) return "Something went wrong, try again";
+  if (error.name === "NotAllowedError") return "Cancelled, or it took too long. Try again.";
+  if (error.name === "InvalidStateError") return "This device is already added.";
+  return error.message;
+}

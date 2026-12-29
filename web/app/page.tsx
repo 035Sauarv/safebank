@@ -4,13 +4,27 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import Logo from "@/components/Logo";
 import PaymentArt from "@/components/PaymentArt";
+import { explain, loginWithDevice } from "@/lib/passkeys";
+import "./login.css";
 
 export default function LoginPage() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function login(event: FormEvent<HTMLFormElement>) {
+  async function deviceLogin() {
+    setError("");
+    setLoading(true);
+    try {
+      await loginWithDevice();
+      router.push("/home");
+    } catch (problem) {
+      setError(explain(problem));
+      setLoading(false);
+    }
+  }
+
+  async function passwordLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setLoading(true);
@@ -51,8 +65,12 @@ export default function LoginPage() {
       </section>
 
       <main className="login-main">
-        <form className="login-form" onSubmit={login}>
+        <form className="login-form" onSubmit={passwordLogin}>
           <h2>Log in</h2>
+          <button type="button" className="button device-button" onClick={deviceLogin} disabled={loading}>
+            Use fingerprint or PIN
+          </button>
+          <p className="or">or use your password</p>
           <label htmlFor="email">Email</label>
           <input id="email" name="email" type="email" autoComplete="username" required />
           <label htmlFor="password">Password</label>
@@ -63,8 +81,8 @@ export default function LoginPage() {
             autoComplete="current-password"
             required
           />
-          <button className="button" disabled={loading}>
-            {loading ? "Logging in..." : "Log in"}
+          <button className="button password-button" disabled={loading}>
+            Log in with password
           </button>
           <p className="error" role="alert">{error}</p>
           <p className="hint">Login locks for 15 minutes after 5 wrong tries.</p>

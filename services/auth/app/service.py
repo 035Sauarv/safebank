@@ -46,8 +46,16 @@ def login(email, password):
         raise HTTPException(status_code=401, detail="Wrong email or password")
 
     redis_client.delete(f"attempts:{email}")
+    return start_session(user)
+
+
+def start_session(user):
     token = secrets.token_urlsafe(32)
-    session = {"user_id": user["id"], "email": email, "account_id": user["account_id"]}
+    session = {
+        "user_id": user["id"],
+        "email": user["email"],
+        "account_id": user["account_id"],
+    }
     redis_client.set(session_key(token), json.dumps(session), ex=SESSION_SECONDS)
     return token
 
