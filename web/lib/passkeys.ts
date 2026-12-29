@@ -1,12 +1,13 @@
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
 
-async function send(body: object) {
-  const response = await fetch("/api/passkeys", {
+async function send(url: string, body: object) {
+  const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   const data = await response.json();
+  if (response.status === 401 && url !== "/api/passkeys") window.location.href = "/";
   if (!response.ok) {
     throw new Error(typeof data.detail === "string" ? data.detail : "Something went wrong");
   }
@@ -14,15 +15,25 @@ async function send(body: object) {
 }
 
 export async function addDevice() {
-  const options = await send({ action: "register-start" });
+  const options = await send("/api/passkeys", { action: "register-start" });
   const credential = await startRegistration({ optionsJSON: options });
-  await send({ action: "register-finish", credential });
+  await send("/api/passkeys", { action: "register-finish", credential });
 }
 
 export async function loginWithDevice() {
-  const { login_id, options } = await send({ action: "login-start" });
+  const { login_id, options } = await send("/api/passkeys", { action: "login-start" });
   const credential = await startAuthentication({ optionsJSON: options });
-  await send({ action: "login-finish", login_id, credential });
+  await send("/api/passkeys", { action: "login-finish", login_id, credential });
+}
+
+export async function approvePayment(payment_id: string): Promise<{ status: string }> {
+  const { sign_id, options } = await send("/api/approvals", { payment_id, action: "start" });
+  const credential = await startAuthentication({ optionsJSON: options });
+  return send("/api/approvals", { payment_id, action: "approve", sign_id, credential });
+}
+
+export async function rejectPayment(payment_id: string): Promise<{ status: string }> {
+  return send("/api/approvals", { payment_id, action: "reject" });
 }
 
 export function explain(error: unknown) {

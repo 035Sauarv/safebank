@@ -1,8 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { dateTime, rupees } from "@/lib/format";
+import { approvePayment, explain, rejectPayment } from "@/lib/passkeys";
 
 export type WaitingPayment = {
   id: string;
@@ -21,26 +21,18 @@ const RESULTS: Record<string, string> = {
 };
 
 export default function ApprovalCard({ payment }: { payment: WaitingPayment }) {
-  const router = useRouter();
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function decide(action: "approve" | "reject") {
+  async function decide(action: (id: string) => Promise<{ status: string }>) {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/approvals", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ payment_id: payment.id, action }),
-      });
-      const data = await response.json();
-      if (response.status === 401) return router.push("/");
-      if (response.ok) setResult(RESULTS[data.status] ?? `Status: ${data.status}`);
-      else setError(typeof data.detail === "string" ? data.detail : "Try again");
-    } catch {
-      setError("Something went wrong, try again");
+      const { status } = await action(payment.id);
+      setResult(RESULTS[status] ?? `Status: ${status}`);
+    } catch (problem) {
+      setError(explain(problem));
     } finally {
       setLoading(false);
     }
@@ -59,10 +51,10 @@ export default function ApprovalCard({ payment }: { payment: WaitingPayment }) {
         <p role="status">{result}</p>
       ) : (
         <div className="approval-buttons">
-          <button className="button" onClick={() => decide("approve")} disabled={loading}>
-            Approve
+          <button className="button" onClick={() => decide(approvePayment)} disabled={loading}>
+            Approve with PIN
           </button>
-          <button className="button danger" onClick={() => decide("reject")} disabled={loading}>
+          <button className="button danger" onClick={() => decide(rejectPayment)} disabled={loading}>
             Reject
           </button>
         </div>
