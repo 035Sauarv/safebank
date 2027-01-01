@@ -3,3 +3,4 @@ uvicorn[standard]
 psycopg[binary]
 python-dotenv
 httpx
+prometheus_client==0.27.0

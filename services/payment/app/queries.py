@@ -90,3 +90,19 @@ def find_expired_holds(conn, minutes):
         """,
         (minutes,),
     ).fetchall()
+
+
+def count_by_status(conn):
+    return conn.execute(
+        "SELECT status, count(*) AS total FROM payments GROUP BY status"
+    ).fetchall()
+
+
+def count_stuck(conn):
+    return conn.execute(
+        """
+        SELECT count(*) AS total FROM payments
+        WHERE status IN ('PENDING', 'APPROVED')
+          AND updated_at < now() - interval '1 minute'
+        """
+    ).fetchone()["total"]
