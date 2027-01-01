@@ -30,7 +30,7 @@ export default function ApprovalCard({ payment }: { payment: WaitingPayment }) {
     setError("");
     try {
       const { status } = await action(payment.id);
-      setResult(RESULTS[status] ?? `Status: ${status}`);
+      setResult(RESULTS[status] ?? "Approved. We are still processing it. You do not need to approve it again.");
     } catch (problem) {
       setError(explain(problem));
     } finally {
