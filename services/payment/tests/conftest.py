@@ -7,7 +7,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app.auth_client import current_user
+from app.auth_client import current_user, user_token
 from app.database import get_connection
 from app.main import app
 
@@ -36,6 +36,17 @@ class FakeLedger:
         return self._reply("release")
 
 
+@pytest.fixture(autouse=True)
+def signed(monkeypatch):
+    """Pretends that the PIN was correct, and remembers what was signed."""
+    messages = []
+    monkeypatch.setattr(
+        "app.auth_client.check_signature",
+        lambda token, message, sign_id, credential: messages.append(message),
+    )
+    return messages
+
+
 @pytest.fixture
 def ledger(monkeypatch):
     fake = FakeLedger()
@@ -54,5 +65,6 @@ def client(ledger):
         for file in sorted(MIGRATIONS.glob("*.sql")):
             conn.execute(file.read_text(encoding="utf-8"))
     app.dependency_overrides[current_user] = lambda: {"account_id": 1}
+    app.dependency_overrides[user_token] = lambda: "token"
     yield TestClient(app)
     app.dependency_overrides.clear()

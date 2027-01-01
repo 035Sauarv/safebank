@@ -26,6 +26,18 @@ export async function loginWithDevice() {
   await send("/api/passkeys", { action: "login-finish", login_id, credential });
 }
 
+type NewPayment = { payment_id: string; to_account_id: number; amount: number };
+
+export async function submitCompanyPayment(payment: NewPayment & { from_account_id: number }) {
+  return send("/api/payments", payment);
+}
+
+export async function payWithDevice(payment: NewPayment) {
+  const { sign_id, options } = await send("/api/payments", { ...payment, action: "start" });
+  const credential = await startAuthentication({ optionsJSON: options });
+  return send("/api/payments", { ...payment, sign_id, credential });
+}
+
 export async function approvePayment(payment_id: string): Promise<{ status: string }> {
   const { sign_id, options } = await send("/api/approvals", { payment_id, action: "start" });
   const credential = await startAuthentication({ optionsJSON: options });

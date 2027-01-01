@@ -56,12 +56,23 @@ def use_challenge(key):
     return base64url_to_bytes(challenge)
 
 
+def devices_before_adding(conn, session):
+    """A stolen password must not be enough to add a second device."""
+    conn.execute("SELECT id FROM users WHERE id = %s FOR UPDATE", (session["user_id"],))
+    devices = conn.execute(
+        "SELECT credential_id FROM passkeys WHERE user_id = %s", (session["user_id"],)
+    ).fetchall()
+    if devices and session.get("method") != "passkey":
+        raise HTTPException(
+            status_code=403, detail="Log in with your PIN to add another device"
+        )
+    return devices
+
+
 @router.post("/register/start")
 def register_start(session=Depends(current_session)):
     with get_connection() as conn:
-        existing = conn.execute(
-            "SELECT credential_id FROM passkeys WHERE user_id = %s", (session["user_id"],)
-        ).fetchall()
+        existing = devices_before_adding(conn, session)
 
     options = generate_registration_options(
         rp_id=RP_ID,
@@ -96,6 +107,7 @@ def register_finish(request: RegisterFinish, session=Depends(current_session)):
         raise HTTPException(status_code=400, detail="This device could not be added")
 
     with get_connection() as conn:
+        devices_before_adding(conn, session)
         conn.execute(
             """
             INSERT INTO passkeys (credential_id, user_id, public_key, sign_count)
@@ -157,4 +169,4 @@ def login_finish(request: LoginFinish):
             "UPDATE passkeys SET sign_count = %s WHERE credential_id = %s",
             (result.new_sign_count, user["credential_id"]),
         )
-    return {"token": start_session(user)}
+    return {"token": start_session(user, method="passkey")}

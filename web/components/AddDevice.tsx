@@ -26,7 +26,7 @@ export default function AddDevice() {
     <section className="security-card">
       <h1>Log in without a password</h1>
       <p>
-        Add this device, then use your fingerprint, face or Windows PIN to log in.
+        Add this device, then use your fingerprint, face or Windows PIN to log in and pay.
         SafeBank never sees them. They stay on your device.
       </p>
       <button className="button" onClick={add} disabled={loading}>

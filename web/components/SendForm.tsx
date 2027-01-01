@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useRef, useState } from "react";
 import type { Company } from "@/lib/companies";
 import { rupees } from "@/lib/format";
+import { explain, payWithDevice, submitCompanyPayment } from "@/lib/passkeys";
 
 const RESULTS: Record<string, { title: string; text: string }> = {
   COMPLETED: { title: "Money sent", text: "The payment is complete." },
@@ -16,7 +17,7 @@ const TRY_AGAIN = "Something went wrong, try again";
 
 export default function SendForm({ companies }: { companies: Company[] }) {
   const router = useRouter();
-  const paymentId = useRef<string | null>(null);
+  const paymentId = useRef("");
   const [from, setFrom] = useState("");
   const [account, setAccount] = useState("");
   const [name, setName] = useState("");
@@ -55,27 +56,20 @@ export default function SendForm({ companies }: { companies: Company[] }) {
   async function approve() {
     setError("");
     setLoading(true);
+    const payment = {
+      payment_id: paymentId.current,
+      to_account_id: Number(account),
+      amount: paise,
+    };
     try {
-      const response = await fetch("/api/payments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          payment_id: paymentId.current,
-          from_account_id: company?.account_id,
-          to_account_id: Number(account),
-          amount: paise,
-        }),
-      });
-      const data = await response.json();
-      if (response.status === 401) return router.push("/");
-      if (!response.ok) {
-        return setError(typeof data.detail === "string" ? data.detail : TRY_AGAIN);
-      }
+      const data = company
+        ? await submitCompanyPayment({ ...payment, from_account_id: company.account_id })
+        : await payWithDevice(payment);
       if (data.status === "HELD") return router.push(`/payment?id=${data.id}`);
       setStatus(data.status);
       setStep("result");
-    } catch {
-      setError("Something went wrong. Try again, you will not be charged twice.");
+    } catch (problem) {
+      setError(explain(problem));
     } finally {
       setLoading(false);
     }
@@ -104,12 +98,13 @@ export default function SendForm({ companies }: { companies: Company[] }) {
           <div><dt>Amount</dt><dd>{rupees(paise)}</dd></div>
         </dl>
         <button className="button" onClick={approve} disabled={loading}>
-          {loading ? "Sending..." : company ? "Send for approval" : `Pay ${name} ${rupees(paise)}`}
+          {loading ? "Sending..." : company ? "Send for approval" : `Pay ${name} ${rupees(paise)} with PIN`}
         </button>
         <button className="send-back" onClick={() => setStep("form")} disabled={loading}>
           Go back
         </button>
         <p className="error" role="alert">{error}</p>
+        {error.includes("Security page") && <Link href="/security">Open the Security page</Link>}
       </section>
     );
   }
