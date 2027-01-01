@@ -27,7 +27,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: safebank-web:v3
+          image: safebank-web:v4
           imagePullPolicy: IfNotPresent
           env:
             - name: PAYMENT_URL

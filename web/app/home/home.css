@@ -173,6 +173,25 @@
     color: #0a6b4b;
 }
 
+.cancel {
+    padding: 8px 16px;
+    border: 1px solid #a3261d;
+    border-radius: 8px;
+    background: #fff;
+    color: #a3261d;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cancel:hover {
+    background: #fbe3e0;
+}
+
+.cancel:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
 @keyframes rise {
     from {
         transform: translateY(10px);

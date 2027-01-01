@@ -5,7 +5,7 @@ from app import auth_client
 from app.auth_client import current_user, user_token
 from app.database import get_connection
 from app.queries import find_payment, find_waiting
-from app.service import approve_payment, create_payment, reject_payment
+from app.service import approve_payment, cancel_payment, create_payment, reject_payment
 
 router = APIRouter(prefix="/company")
 
@@ -34,6 +34,19 @@ def load_for_checker(payment_id, user):
         payment is None
         or not payment["needs_approval"]
         or payment["from_account_id"] not in accounts_with_role(user, "checker")
+    ):
+        raise HTTPException(status_code=404, detail="Payment not found")
+    return payment
+
+
+def load_for_member(payment_id, user):
+    with get_connection() as conn:
+        payment = find_payment(conn, payment_id)
+    members = accounts_with_role(user, "maker") + accounts_with_role(user, "checker")
+    if (
+        payment is None
+        or not payment["needs_approval"]
+        or payment["from_account_id"] not in members
     ):
         raise HTTPException(status_code=404, detail="Payment not found")
     return payment
@@ -90,6 +103,11 @@ def approve(
         token, approval_message(payment), request.sign_id, request.credential
     )
     return approve_payment(payment, user["user_id"])
+
+
+@router.post("/payments/{payment_id}/cancel")
+def cancel(payment_id: str, user=Depends(current_user)):
+    return cancel_payment(load_for_member(payment_id, user))
 
 
 @router.post("/payments/{payment_id}/reject")
