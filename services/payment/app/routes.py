@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from app import auth_client, ledger_client
 from app.auth_client import current_user, user_token
 from app.database import get_connection
-from app.queries import find_payment
+from app.queries import find_not_sent, find_payment
 from app.service import NOT_AVAILABLE, cancel_payment, create_payment
 
 router = APIRouter()
@@ -65,6 +65,12 @@ def my_balance(user=Depends(current_user)):
 @router.get("/me/transactions")
 def my_transactions(user=Depends(current_user)):
     return read_ledger(ledger_client.get_entries, user["account_id"])
+
+
+@router.get("/me/not-sent")
+def my_payments_not_sent(user=Depends(current_user)):
+    with get_connection() as conn:
+        return find_not_sent(conn, user["account_id"])
 
 
 @router.post("/payments/start")

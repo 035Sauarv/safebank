@@ -57,6 +57,19 @@ def find_waiting(conn, account_ids):
     ).fetchall()
 
 
+def find_not_sent(conn, account_id):
+    return conn.execute(
+        """
+        SELECT * FROM payments
+        WHERE from_account_id = %s AND NOT needs_approval
+          AND status IN ('PENDING', 'HELD', 'APPROVED')
+        ORDER BY created_at DESC
+        LIMIT 50
+        """,
+        (account_id,),
+    ).fetchall()
+
+
 def approve_held(conn, payment_id):
     return conn.execute(
         """

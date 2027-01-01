@@ -1,7 +1,8 @@
 import { Suspense } from "react";
+import CancelButton from "@/components/CancelButton";
 import Header from "@/components/Header";
 import { bankGet } from "@/lib/bank";
-import { dateTime, rupees } from "@/lib/format";
+import { dateTime, rupees, sendsAt } from "@/lib/format";
 import "../home/home.css";
 import "./company.css";
 
@@ -19,6 +20,7 @@ type Payment = {
   amount: number;
   status: string;
   created_at: string;
+  updated_at: string;
 };
 
 const STATUS: Record<string, string> = {
@@ -86,11 +88,15 @@ async function Company() {
               <div className="transaction-name">
                 <strong>{names.get(item.to_account_id)}</strong>
                 <span>{dateTime(item.created_at)}</span>
+                {item.status === "HELD" && (
+                  <span>New person. Sends after {sendsAt(item.updated_at)}</span>
+                )}
               </div>
               <span className={`status ${item.status.toLowerCase()}`}>
                 {STATUS[item.status] ?? item.status}
               </span>
               <strong className="company-amount">{rupees(item.amount)}</strong>
+              {item.status === "HELD" && <CancelButton paymentId={item.id} company />}
             </li>
           ))}
         </ul>

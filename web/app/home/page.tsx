@@ -1,8 +1,9 @@
 import { Suspense } from "react";
+import CancelButton from "@/components/CancelButton";
 import Header from "@/components/Header";
 import TransactionList, { Transaction } from "@/components/TransactionList";
 import { bankGet } from "@/lib/bank";
-import { rupees } from "@/lib/format";
+import { rupees, sendsAt } from "@/lib/format";
 import "./home.css";
 
 type Balance = {
@@ -10,6 +11,14 @@ type Balance = {
   balance: number;
   reserved: number;
   available: number;
+};
+
+type NotSent = {
+  id: string;
+  to_account_id: number;
+  amount: number;
+  status: string;
+  updated_at: string;
 };
 
 export default function HomePage() {
@@ -29,15 +38,16 @@ function Loading() {
   return (
     <section className="balance" role="status">
       <h1>Getting your balance...</h1>
-      <p className="balance-amount">₹ --</p>
+      <p className="balance-amount">--</p>
     </section>
   );
 }
 
 async function MyMoney() {
-  const [me, transactions] = await Promise.all([
+  const [me, transactions, notSent] = await Promise.all([
     bankGet<Balance>("/me/balance"),
     bankGet<Transaction[]>("/me/transactions"),
+    bankGet<NotSent[]>("/me/not-sent"),
   ]);
 
   return (
@@ -55,8 +65,39 @@ async function MyMoney() {
         </div>
       </section>
 
+      {notSent.length > 0 && (
+        <>
+          <h2>Not sent yet</h2>
+          <ul className="transactions">
+            {notSent.map((payment) => (
+              <NotSentPayment key={payment.id} payment={payment} />
+            ))}
+          </ul>
+        </>
+      )}
+
       <h2>Recent payments</h2>
       <TransactionList items={transactions} />
     </>
+  );
+}
+
+async function NotSentPayment({ payment }: { payment: NotSent }) {
+  const { name } = await bankGet<{ name: string }>(`/accounts/${payment.to_account_id}/name`);
+  const held = payment.status === "HELD";
+
+  return (
+    <li>
+      <div className="transaction-name">
+        <strong>{name}</strong>
+        <span>
+          {held
+            ? `On hold, because this person is new. Sends after ${sendsAt(payment.updated_at)}`
+            : "Processing. You do not need to send it again."}
+        </span>
+      </div>
+      <strong>{rupees(payment.amount)}</strong>
+      {held && <CancelButton paymentId={payment.id} />}
+    </li>
   );
 }
