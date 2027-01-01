@@ -26,7 +26,7 @@ spec:
     spec:
       containers:
         - name: auth
-          image: safebank-auth:v1
+          image: safebank-auth:v2
           imagePullPolicy: IfNotPresent
           env:
             - name: POSTGRES_USER
