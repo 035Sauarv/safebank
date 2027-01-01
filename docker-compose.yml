@@ -105,5 +105,19 @@ services:
       guard:
         condition: service_started
 
+  web:
+    build: ./web
+    restart: unless-stopped
+    environment:
+      PAYMENT_URL: http://payment:8000
+      AUTH_URL: http://auth:8000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      payment:
+        condition: service_started
+      auth:
+        condition: service_started
+
 volumes:
   pgdata:
