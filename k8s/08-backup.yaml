@@ -1,0 +1,63 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backups
+  namespace: safebank
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+  namespace: safebank
+spec:
+  schedule: "0 20 * * *"
+  timeZone: Asia/Kolkata
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: backup
+              image: postgres:17
+              env:
+                - name: PGHOST
+                  value: postgres
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      name: safebank-secrets
+                      key: POSTGRES_USER
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: safebank-secrets
+                      key: POSTGRES_PASSWORD
+              command: ["bash", "-c"]
+              args:
+                - |
+                  set -euo pipefail
+                  name=$(date +%Y-%m-%d_%H-%M-%S)
+                  mkdir "/backups/tmp-$name"
+                  # The ledger must be last, so a finished payment is never missing its money.
+                  for db in payment_db auth_db guard_db safebank; do
+                    pg_dump -Fc -d "$db" -f "/backups/tmp-$name/$db.dump"
+                  done
+                  mv "/backups/tmp-$name" "/backups/$name"
+                  find /backups -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec rm -r {} +
+                  echo "Backup saved: $name"
+                  ls -lh "/backups/$name"
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: backups

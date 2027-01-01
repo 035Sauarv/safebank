@@ -1,0 +1,49 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: restore-test
+  namespace: safebank
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: restore-test
+          image: postgres:17
+          env:
+            - name: PGHOST
+              value: postgres
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: safebank-secrets
+                  key: POSTGRES_USER
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: safebank-secrets
+                  key: POSTGRES_PASSWORD
+          command: ["bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              latest=$(ls -d /backups/20* | sort | tail -1)
+              echo "Testing backup: $latest"
+              for db in payment_db auth_db guard_db safebank; do
+                dropdb --if-exists --maintenance-db=postgres restore_test
+                createdb --maintenance-db=postgres restore_test
+                pg_restore --exit-on-error -d restore_test "$latest/$db.dump"
+                echo "Restored: $db"
+              done
+              psql -d restore_test -c "SELECT id, owner_name, balance FROM accounts ORDER BY id"
+              dropdb --maintenance-db=postgres restore_test
+              echo "The backup works"
+          volumeMounts:
+            - name: backups
+              mountPath: /backups
+              readOnly: true
+      volumes:
+        - name: backups
+          persistentVolumeClaim:
+            claimName: backups
