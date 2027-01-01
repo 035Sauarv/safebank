@@ -26,7 +26,7 @@ spec:
     spec:
       containers:
         - name: payment
-          image: safebank-payment:v1
+          image: safebank-payment:v2
           imagePullPolicy: IfNotPresent
           envFrom:
             - secretRef:
@@ -73,7 +73,7 @@ spec:
     spec:
       containers:
         - name: payment-worker
-          image: safebank-payment:v1
+          image: safebank-payment:v2
           imagePullPolicy: IfNotPresent
           command: ["python", "-m", "app.recovery"]
           envFrom:

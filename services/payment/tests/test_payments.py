@@ -68,7 +68,7 @@ def test_held_payment_completes_later(client, ledger, monkeypatch):
 
 def test_payment_continues_after_ledger_returns(client, ledger):
     ledger.down = True
-    assert pay(client).status_code == 503
+    assert pay(client).json()["status"] == "PENDING"
 
     ledger.down = False
     assert pay(client).json()["status"] == "COMPLETED"

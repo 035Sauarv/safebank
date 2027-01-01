@@ -27,7 +27,9 @@ def process_now(payment):
     try:
         return process_payment(payment)
     except httpx.HTTPError:
-        raise HTTPException(status_code=503, detail=NOT_AVAILABLE)
+        # The payment is already saved, and the recovery worker will finish it.
+        with get_connection() as conn:
+            return find_payment(conn, payment["id"])
 
 
 def create_payment(payment_id, from_account_id, to_account_id, amount, created_by=None):

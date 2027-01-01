@@ -82,7 +82,7 @@ export default function SendForm({ companies }: { companies: Company[] }) {
   }
 
   if (step === "result") {
-    const result = RESULTS[status] ?? { title: "Payment received", text: `Status: ${status}` };
+    const result = RESULTS[status] ?? { title: "Payment received", text: "We are still processing it. Do not send it again. Check Home in a minute." };
     return (
       <section className={`send-card result ${status.toLowerCase()}`} role="status">
         <h1>{result.title}</h1>
