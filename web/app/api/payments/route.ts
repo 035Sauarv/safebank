@@ -7,12 +7,10 @@ export async function POST(request: Request) {
   const token = (await cookies()).get("session")?.value;
   if (!token) return NextResponse.json({ detail: "Please log in" }, { status: 401 });
 
-  const { payment_id, from_account_id, to_account_id, amount } = await request.json();
-  const fromCompany = from_account_id != null;
-  const path = fromCompany ? "/company/payments" : "/payments";
-  const body = fromCompany
-    ? { payment_id, from_account_id, to_account_id, amount }
-    : { payment_id, to_account_id, amount };
+  const { action, ...body } = await request.json();
+  let path = "/payments";
+  if (body.from_account_id != null) path = "/company/payments";
+  else if (action === "start") path = "/payments/start";
 
   try {
     const response = await fetch(`${PAYMENT_URL}${path}`, {

@@ -6,7 +6,7 @@ from app.service import complete_held
 
 
 def pay(client):
-    body = {"payment_id": "pay_1", "to_account_id": 2, "amount": 5000}
+    body = {"payment_id": "pay_1", "to_account_id": 2, "amount": 5000, "sign_id": "abc", "credential": {}}
     return client.post("/payments", json=body)
 
 

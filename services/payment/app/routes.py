@@ -2,8 +2,8 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app import ledger_client
-from app.auth_client import current_user
+from app import auth_client, ledger_client
+from app.auth_client import current_user, user_token
 from app.database import get_connection
 from app.queries import find_payment
 from app.service import NOT_AVAILABLE, cancel_payment, create_payment
@@ -15,6 +15,18 @@ class PaymentRequest(BaseModel):
     payment_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
     to_account_id: int
     amount: int = Field(gt=0)
+
+
+class SignedPayment(PaymentRequest):
+    sign_id: str = Field(max_length=64)
+    credential: dict
+
+
+def payment_message(request, user):
+    if request.to_account_id == user["account_id"]:
+        raise HTTPException(status_code=400, detail="Cannot pay yourself")
+    parts = (request.payment_id, user["account_id"], request.to_account_id, request.amount)
+    return "pay|" + "|".join(str(part) for part in parts)
 
 
 def read_ledger(action, account_id):
@@ -55,10 +67,16 @@ def my_transactions(user=Depends(current_user)):
     return read_ledger(ledger_client.get_entries, user["account_id"])
 
 
+@router.post("/payments/start")
+def start(request: PaymentRequest, user=Depends(current_user), token=Depends(user_token)):
+    return auth_client.start_signature(token, payment_message(request, user))
+
+
 @router.post("/payments")
-def create(request: PaymentRequest, user=Depends(current_user)):
-    if request.to_account_id == user["account_id"]:
-        raise HTTPException(status_code=400, detail="Cannot pay yourself")
+def create(request: SignedPayment, user=Depends(current_user), token=Depends(user_token)):
+    auth_client.check_signature(
+        token, payment_message(request, user), request.sign_id, request.credential
+    )
     return create_payment(
         request.payment_id, user["account_id"], request.to_account_id, request.amount
     )
